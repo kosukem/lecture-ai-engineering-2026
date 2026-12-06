@@ -55,10 +55,70 @@ Changes to Outputs:
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
 - どこまで進んだか：基礎（演習）
-- やったこと：テキストに従いコマンドと出力を確認した
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：上記演習の箇所に記載
+- やったこと：テキストに従いコマンドと出力を確認し、AWSコンソールも確認した。
+- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+動作
+（時刻および使ったモデル）：2026-12-06T13:27:07.505000+00:00 2026/12/06/[$LATEST]4282c31674c846198d95a221fe8dcc3c Using model: us.amazon.nova-lite-v1:0
+（利用状況、トークン数など）："usage": {"inputTokens": 796, "outputTokens": 512, "totalTokens": 1308, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+（実行時間）：Duration: 3120.88 ms    Billed Duration: 3121 ms
+公開範囲：URLは知っていればアクセスは可能。APIも同じ。WEB画面へのアクセスは認証がかかり、事前に登録したメールアドレスでしかログインでいない。メールアドレスは仮パスワードを発行し自分でその仮パスワードを変更しなければならない。ログインしないとチャット画面が表示されない。認証不可の場合は、Curlコマンドの結果のようにhttpの401エラー(Unauthorized)が返却される。
+
+構成：以下のコマンドで確認できた
+@kosukem ➜ /workspaces/lecture-ai-engineering-2026/simplechat/terraform (lec07) $ terraform state list
+data.archive_file.chat_lambda
+data.aws_caller_identity.current
+data.aws_cloudfront_cache_policy.caching_optimized
+data.aws_cloudfront_response_headers_policy.security_headers
+data.aws_iam_policy_document.chat_lambda_bedrock
+data.aws_iam_policy_document.lambda_assume_role
+data.aws_iam_policy_document.website_bucket
+data.aws_region.current
+aws_api_gateway_authorizer.cognito
+aws_api_gateway_deployment.chatbot
+aws_api_gateway_gateway_response.cors["DEFAULT_4XX"]
+aws_api_gateway_gateway_response.cors["DEFAULT_5XX"]
+aws_api_gateway_integration.chat_post
+aws_api_gateway_integration.options["chat"]
+aws_api_gateway_integration.options["root"]
+aws_api_gateway_integration_response.options["chat"]
+aws_api_gateway_integration_response.options["root"]
+aws_api_gateway_method.chat_post
+aws_api_gateway_method.options["chat"]
+aws_api_gateway_method.options["root"]
+aws_api_gateway_method_response.options["chat"]
+aws_api_gateway_method_response.options["root"]
+aws_api_gateway_resource.chat
+aws_api_gateway_rest_api.chatbot
+aws_api_gateway_stage.prod
+aws_cloudfront_distribution.website
+aws_cloudfront_origin_access_control.website
+aws_cloudwatch_log_group.chat_lambda
+aws_cognito_user.allowed[0]
+aws_cognito_user_pool.chatbot
+aws_cognito_user_pool_client.chatbot
+aws_iam_role.chat_lambda
+aws_iam_role_policy.chat_lambda_bedrock
+aws_iam_role_policy_attachment.chat_lambda_basic
+aws_lambda_function.chat
+aws_lambda_permission.api_gateway
+aws_s3_bucket.website
+aws_s3_bucket_cors_configuration.website
+aws_s3_bucket_policy.website
+aws_s3_bucket_public_access_block.website
+aws_s3_object.config_js
+aws_s3_object.frontend["assets/index-CcxwEGk7.css"]
+aws_s3_object.frontend["assets/index-Y9S7VBKr.js"]
+aws_s3_object.index_html
+
+月額費用資産：ログから一番最初のやりとりではなく、2回程度のやりとりをしたトークン数合計1400（input:800,output:600）として、１ヶ月の利用回数は、離床者100人x１日20回x30日=60,000（回）。
+これより、トークン数は、input:48M, ouput:36M
+モデルID=us.amazon.nova-lite-v1:0から、AWSの料金ページ、
+Amazon Nova 2 Lite(us-east1)	USD 0.30(Price per 1M input)	USD 2.50(Price per 1M output)
+を参考にする。
+従って、0.3x48 + 2.50x36 = USD 104.4 となる。この他に、AWSの同時に利用しているAPI Gateway等の料金が乗ってくる。
+
 - AI ツールを使った箇所と、自分で確かめた範囲：planのapply後には共有してはいけない情報とももあるので、適宜sedなどで必要な箇所の抽出するのは良いアイデアと感じた。
-- 気づき・疑問：共有してはいけない情報の出力に際しては、OSコマンドの知識が必要となるが、AIツールを使えば比較的速くできると感じた。
+- 気づき・疑問：共有してはいけない情報の出力に際しては、OSコマンドの知識が必要となるが、AIツールを使えば比較的速くできると感じた。料金の試算はBedrock上でもリージョンによって料金が変わるので注意が必要。また、ログの「model: us.amazon.nova-lite-v1:0」からはリージョンをどうやって特定するかがわからなかった。(コンソールからus-east-1と判断)
 
 ### 実装 の記録
 
@@ -103,5 +163,9 @@ Changes to Outputs:
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
 - 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
+- `terraform destroy` の最後の行：Destroy complete! Resources: 36 destroyed.
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+削除するには、バケット名を入力してください: simplechat-tfstate-<ACCOUNT ID>-us-east-1
+Versions: 8 件を削除しました。
+DeleteMarkers: 3 件を削除しました。
+バケット simplechat-tfstate-<ACCOUNT ID>-us-east-1 を削除しました。
